@@ -5,21 +5,42 @@ const assert = require('assert');
 function testRegex(pattern, testCases) {
     console.log(`\n测试正则表达式: ${pattern}`);
     console.log('='.repeat(50));
-    
+
     let passed = 0;
     let failed = 0;
-    
+
     testCases.forEach((testCase, index) => {
-        const { input, expected, description } = testCase;
-        const result = pattern.test(input);
-        const passedTest = result === expected;
-        
-        console.log(`测试 ${index + 1}: ${description}`);
-        console.log(`  输入: "${input}"`);
-        console.log(`  期望: ${expected ? '匹配' : '不匹配'}`);
-        console.log(`  实际: ${result ? '匹配' : '不匹配'}`);
-        console.log(`  结果: ${passedTest ? '✓ 通过' : '✗ 失败'}`);
-        
+        const { input, expected, description, replaceTest, replacement, global = true } = testCase;
+
+        let result;
+        let passedTest;
+
+        if (replaceTest) {
+            // 测试 replace() 方法
+            const flags = global ? 'g' : '';
+            const regex = new RegExp(pattern.source, flags);
+
+            result = input.replace(regex, replacement);
+
+            passedTest = result === expected;
+
+            console.log(`测试 ${index + 1}: ${description}`);
+            console.log(`  输入: "${input}"`);
+            console.log(`  期望: "${expected}"`);
+            console.log(`  实际: "${result}"`);
+            console.log(`  结果: ${passedTest ? '✓ 通过' : '✗ 失败'}`);
+        } else {
+            // 测试 test() 方法
+            result = pattern.test(input);
+            passedTest = result === expected;
+
+            console.log(`测试 ${index + 1}: ${description}`);
+            console.log(`  输入: "${input}"`);
+            console.log(`  期望: ${expected ? '匹配' : '不匹配'}`);
+            console.log(`  实际: ${result ? '匹配' : '不匹配'}`);
+            console.log(`  结果: ${passedTest ? '✓ 通过' : '✗ 失败'}`);
+        }
+
         if (passedTest) {
             passed++;
         } else {
@@ -27,7 +48,7 @@ function testRegex(pattern, testCases) {
         }
         console.log('');
     });
-    
+
     console.log(`总结: ${passed} 通过, ${failed} 失败`);
     return { passed, failed };
 }
@@ -46,7 +67,7 @@ const tests = [
             { input: 'test@', expected: false, description: '缺少域名' }
         ]
     },
-    
+
     // 2. 手机号码验证（中国）
     {
         name: '手机号码验证',
@@ -59,7 +80,7 @@ const tests = [
             { input: '138123456789', expected: false, description: '位数过多' }
         ]
     },
-    
+
     // 3. 身份证号码验证（简单版）
     {
         name: '身份证号码验证',
@@ -72,7 +93,7 @@ const tests = [
             { input: '11010519900307234', expected: false, description: '位数不足' }
         ]
     },
-    
+
     // 4. 密码强度验证（至少8位，包含大小写字母和数字）
     {
         name: '密码强度验证',
@@ -85,7 +106,7 @@ const tests = [
             { input: 'Password', expected: false, description: '缺少数字' }
         ]
     },
-    
+
     // 5. IPv4地址验证
     {
         name: 'IPv4地址验证',
@@ -98,7 +119,7 @@ const tests = [
             { input: '192.168.1.1.1', expected: false, description: '位数过多' }
         ]
     },
-    
+
     // 6. URL验证
     {
         name: 'URL验证',
@@ -120,6 +141,122 @@ const tests = [
             { input: '[bash](:/4351df7f93bd42d5b458f3dea55dfddd)', expected: true, description: '正常 joplin link' },
             { input: '- [bash](:/4351df7f93bd42d5b458f3dea55dfddd)', expected: true, description: '有其他字符的 joplin link' },
             { input: '![img](:/4351df7f93bd42d5b458f3dea55dfddd)', expected: false, description: '带引用的' },
+        ]
+    },
+
+    // 8. replace() 接口测试
+    {
+        name: 'replace() 基本替换',
+        pattern: /hello/,
+        testCases: [
+            {
+                input: 'hello world hello',
+                expected: 'hi world hi',
+                description: '全局替换 hello 为 hi',
+                replaceTest: true,
+                replacement: 'hi'
+            },
+            {
+                input: 'hello world hello',
+                expected: 'hi world hello',
+                description: '替换第一个匹配项',
+                replaceTest: true,
+                replacement: 'hi',
+                global: false
+            }
+        ]
+    },
+
+    // 9. replace() 使用捕获组
+    {
+        name: 'replace() 捕获组替换',
+        pattern: /(\w+)\s+(\w+)/,
+        testCases: [
+            {
+                input: 'John Doe',
+                expected: 'Doe, John',
+                description: '交换姓名顺序',
+                replaceTest: true,
+                replacement: '$2, $1'
+            },
+            {
+                input: 'Alice Bob Charlie',
+                expected: 'Bob Alice Charlie',
+                description: '交换前两个单词',
+                replaceTest: true,
+                replacement: '$2 $1'
+            }
+        ]
+    },
+
+    // 10. replace() 使用回调函数
+    {
+        name: 'replace() 回调函数',
+        pattern: /\d+/g,
+        testCases: [
+            {
+                input: '我有3个苹果和5个橙子',
+                expected: '我有三个苹果和五个橙子',
+                description: '数字转中文',
+                replaceTest: true,
+                replacement: (match) => {
+                    const numMap = {'1': '一', '2': '二', '3': '三', '4': '四', '5': '五'};
+                    return numMap[match] || match;
+                }
+            },
+            {
+                input: '价格: 100元, 折扣: 20%',
+                expected: '价格: 100元, 折扣: 20%',
+                description: '数字加千分位',
+                replaceTest: true,
+                replacement: (match) => {
+                    return parseInt(match).toLocaleString();
+                }
+            }
+        ]
+    },
+
+    // 11. replace() 命名捕获组
+    {
+        name: 'replace() 命名捕获组',
+        pattern: /(?<year>\d{4})-(?<month>\d{2})-(?<day>\d{2})/,
+        testCases: [
+            {
+                input: '2023-12-25',
+                expected: '25/12/2023',
+                description: '日期格式转换',
+                replaceTest: true,
+                replacement: '$<day>/$<month>/$<year>'
+            },
+            {
+                input: '生日: 1990-05-15',
+                expected: '生日: 15/05/1990',
+                description: '带文本的日期转换',
+                replaceTest: true,
+                replacement: '$<day>/$<month>/$<year>'
+            }
+        ]
+    },
+
+    // 12. replace() 特殊字符处理
+    {
+        name: 'replace() 特殊字符',
+        pattern: /[.*+?^${}()|[\]\\]/g,
+        testCases: [
+            {
+                input: '价格: $100.00',
+                expected: '价格: \\$100\\.00',
+                description: '转义特殊字符',
+                replaceTest: true,
+                replacement: '\\$&'
+            },
+            {
+                input: 'a.b*c+d?e^f$g{h}i[j]k\\l',
+                expected: 'a\\.b\\*c\\+d\\?e\\^f\\$g\\{h\\}i\\[j\\]k\\\\l',
+                description: '转义所有特殊字符',
+                replaceTest: true,
+                replacement: '\\$&'
+            }
         ]
     },
 ];
