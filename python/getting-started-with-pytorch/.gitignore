@@ -1,2 +1,4 @@
 .direnv
 .env
+data
+.ipynb_checkpoints
