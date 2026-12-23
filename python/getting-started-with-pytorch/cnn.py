@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
 
+from pathlib import Path
+
 import torch
 from torch import nn
 from torch.utils.data import DataLoader
@@ -50,6 +52,10 @@ class NeuralNetwork(nn.Module):
         return logits
 
 model = NeuralNetwork()
+model_path = Path("cnn_model.pth")
+if model_path.exists():
+    model.load_state_dict(torch.load(model_path, weights_only=True))
+    print(f"Loaded model from {model_path}")
 
 learning_rate = 1e-3
 batch_size = 64
@@ -102,4 +108,7 @@ for t in range(epochs):
     print(f"Epoch {t+1}\n-------------------------------")
     train_loop(train_dataloader, model, loss_fn, optimizer)
     test_loop(test_dataloader, model, loss_fn)
+
+torch.save(model.state_dict(), model_path)
+print(f"Saved model to {model_path}")
 print("Done!")
